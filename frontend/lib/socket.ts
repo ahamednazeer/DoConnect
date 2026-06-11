@@ -104,6 +104,12 @@ class SocketClient {
     }
   }
 
+  onMessageReadReceipt(callback: (data: any) => void) {
+    if (this.socket) {
+      this.socket.on('message_read_receipt', callback);
+    }
+  }
+
   // Remove listeners
   removeAllListeners() {
     if (this.socket) {

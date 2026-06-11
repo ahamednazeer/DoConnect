@@ -9,6 +9,7 @@ const errorHandler = require('./middleware/errorHandler');
 // Import routes
 const authRoutes = require('./routes/auth');
 const questionRoutes = require('./routes/questions');
+const questionVoteRoutes = require('./routes/questionVotes');
 const answerRoutes = require('./routes/answers');
 const chatRoutes = require('./routes/chat');
 const adminRoutes = require('./routes/admin');
@@ -17,6 +18,7 @@ const bookmarkRoutes = require('./routes/bookmarks');
 const followRoutes = require('./routes/follows');
 const reportRoutes = require('./routes/reports');
 const userRoutes = require('./routes/users');
+const uploadRoutes = require('./routes/upload');
 
 // Initialize express
 const app = express();
@@ -50,6 +52,7 @@ app.get('/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/questions', questionRoutes);
+app.use('/api/question-votes', questionVoteRoutes);
 app.use('/api/answers', answerRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/admin', adminRoutes);
@@ -58,6 +61,10 @@ app.use('/api/bookmarks', bookmarkRoutes);
 app.use('/api/follows', followRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/upload', uploadRoutes);
+
+// Serve static files for uploads
+app.use('/uploads', express.static('uploads'));
 
 // 404 handler
 app.use((req, res) => {

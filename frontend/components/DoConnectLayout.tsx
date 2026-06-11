@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useCallback, ReactNode } from 'reac
 import { useRouter, usePathname } from 'next/navigation';
 import api from '@/lib/api';
 import NotificationBell from './NotificationBell';
+import { getAssetUrl } from '@/lib/utils';
 
 // ─── Icons ──────────────────────────────────────────────────────────────────
 const Icon = ({ d, size = 20, className = '' }: { d: string; size?: number; className?: string }) => (
@@ -16,6 +17,7 @@ const ICONS = {
   dashboard:   'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z M9 22V12h6v10',
   questions:   'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
   chat:        'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+  users:       'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2 M9 11a4 4 0 100-8 4 4 0 000 8z M23 21v-2a4 4 0 00-3-3.87 M16 3.13a4 4 0 010 7.75',
   profile:     'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
   admin:       'M12 15a3 3 0 100-6 3 3 0 000 6z M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z',
   logout:      'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4 M16 17l5-5-5-5 M21 12H9',
@@ -27,6 +29,7 @@ const ICONS = {
 const USER_NAV_ITEMS = [
   { icon: 'dashboard',  label: 'Dashboard',   path: '/dashboard' },
   { icon: 'questions',  label: 'Questions',   path: '/questions' },
+  { icon: 'users',      label: 'Users',       path: '/users' },
   { icon: 'chat',       label: 'Chat',        path: '/chat' },
   { icon: 'profile',    label: 'Profile',     path: '/profile' },
 ];
@@ -47,7 +50,7 @@ export default function DoConnectLayout({ children, title = 'Dashboard' }: DoCon
   const router = useRouter();
   const pathname = usePathname();
 
-  const [user, setUser] = useState<{ username: string; role: string } | null>(null);
+  const [user, setUser] = useState<{ username: string; role: string; avatar?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_W);
   const [isHidden, setIsHidden] = useState(false);
@@ -226,9 +229,23 @@ export default function DoConnectLayout({ children, title = 'Dashboard' }: DoCon
               <NotificationBell />
               
               {/* User avatar */}
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0ea5e9] to-[#00d97e] flex items-center justify-center text-white font-bold text-xs">
-                {user?.username?.charAt(0).toUpperCase() || 'U'}
-              </div>
+              {user?.avatar ? (
+                <img 
+                  src={getAssetUrl(user.avatar) || ''} 
+                  alt={user.username}
+                  className="w-8 h-8 rounded-full object-cover cursor-pointer hover:ring-2 hover:ring-[#0ea5e9] transition-all"
+                  onClick={() => router.push('/profile')}
+                  title="Go to profile"
+                />
+              ) : (
+                <div 
+                  className="w-8 h-8 rounded-full bg-gradient-to-br from-[#0ea5e9] to-[#00d97e] flex items-center justify-center text-white font-bold text-xs cursor-pointer hover:ring-2 hover:ring-[#0ea5e9] transition-all"
+                  onClick={() => router.push('/profile')}
+                  title="Go to profile"
+                >
+                  {user?.username?.charAt(0).toUpperCase() || 'U'}
+                </div>
+              )}
             </div>
           </div>
         </header>

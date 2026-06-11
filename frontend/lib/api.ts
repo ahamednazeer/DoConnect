@@ -209,6 +209,33 @@ class ApiClient {
     });
   }
 
+  // Chat request endpoints
+  async sendChatRequest(recipientId: string, message?: string) {
+    return this.request('/chat/requests', {
+      method: 'POST',
+      body: JSON.stringify({ recipientId, message }),
+    });
+  }
+
+  async getChatRequests() {
+    return this.request('/chat/requests', {
+      method: 'GET',
+    });
+  }
+
+  async respondToChatRequest(requestId: string, action: 'accept' | 'decline') {
+    return this.request(`/chat/requests/${requestId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    });
+  }
+
+  async checkChatStatus(partnerId: string) {
+    return this.request(`/chat/status/${partnerId}`, {
+      method: 'GET',
+    });
+  }
+
   // Admin endpoints
   async getUsers(params?: {
     page?: number;
@@ -482,6 +509,93 @@ class ApiClient {
   async unacceptAnswer(questionId: string) {
     return this.request(`/questions/${questionId}/accept`, {
       method: 'DELETE',
+    });
+  }
+
+  // Question edit and delete
+  async updateQuestion(questionId: string, data: { title?: string; content?: string; tags?: string[] }) {
+    return this.request(`/questions/${questionId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async deleteQuestionById(questionId: string) {
+    return this.request(`/questions/${questionId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  // Upload endpoints
+  async uploadAvatar(file: File) {
+    const token = this.getToken();
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    const response = await fetch(`${this.baseUrl}/upload/avatar`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw {
+        response: {
+          status: response.status,
+          data: error,
+        },
+      };
+    }
+
+    return response.json();
+  }
+
+  async uploadImage(file: File) {
+    const token = this.getToken();
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const response = await fetch(`${this.baseUrl}/upload/image`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw {
+        response: {
+          status: response.status,
+          data: error,
+        },
+      };
+    }
+
+    return response.json();
+  }
+
+  // Question votes
+  async voteQuestion(questionId: string, value: 1 | -1) {
+    return this.request(`/question-votes/${questionId}/vote`, {
+      method: 'POST',
+      body: JSON.stringify({ value }),
+    });
+  }
+
+  async getUserVote(questionId: string) {
+    return this.request(`/question-votes/${questionId}/user-vote`, {
+      method: 'GET',
+    });
+  }
+
+  async getVoteStats(questionId: string) {
+    return this.request(`/question-votes/${questionId}/stats`, {
+      method: 'GET',
     });
   }
 }

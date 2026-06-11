@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import ToastProvider from '@/components/ToastProvider';
 
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
 
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body className={`${inter.variable} font-sans antialiased bg-[#060d1a] text-[#e8f4fd]`}>
+        <ToastProvider />
         {children}
       </body>
     </html>

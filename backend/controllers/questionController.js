@@ -10,7 +10,7 @@ const { notifyAcceptedAnswer } = require('../services/notificationService');
 // Create question
 exports.createQuestion = async (req, res, next) => {
   try {
-    const { title, content, tags } = req.body;
+    const { title, content, tags, images } = req.body;
 
     // Validate
     if (!title || !content || title.trim().length === 0 || content.trim().length === 0) {
@@ -36,6 +36,7 @@ exports.createQuestion = async (req, res, next) => {
       content: content.trim(),
       authorId: req.user.userId,
       tags: tags || [],
+      images: images || [], // Add images field
       approvalStatus: 'pending'
     });
 
@@ -95,6 +96,7 @@ exports.getQuestions = async (req, res, next) => {
           content: q.content,
           author: { username: q.authorId.username },
           tags: q.tags,
+          images: q.images || [], // Add images field
           answerCount,
           isResolved: q.isResolved,
           approvalStatus: q.approvalStatus, // Include approval status
@@ -169,6 +171,7 @@ exports.searchQuestions = async (req, res, next) => {
           content: q.content,
           author: { username: q.authorId.username },
           tags: q.tags,
+          images: q.images || [], // Add images field
           answerCount,
           isResolved: q.isResolved,
           createdAt: q.createdAt
@@ -279,6 +282,7 @@ exports.getQuestion = async (req, res, next) => {
           username: question.authorId.username 
         },
         tags: question.tags,
+        images: question.images || [], // Add images field
         isResolved: question.isResolved,
         views: question.views || 0,
         acceptedAnswerId: question.acceptedAnswerId,
@@ -400,6 +404,112 @@ exports.unacceptAnswer = async (req, res, next) => {
       data: {
         questionId: question._id,
         acceptedAnswerId: null
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Edit question (only author can edit within 5 minutes)
+exports.editQuestion = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { title, content, tags, images } = req.body;
+
+    const question = await Question.findById(id);
+    if (!question) {
+      return res.status(404).json({
+        error: {
+          code: 404,
+          message: 'Question not found'
+        }
+      });
+    }
+
+    // Check if user is the author
+    if (question.authorId.toString() !== req.user.userId) {
+      return res.status(403).json({
+        error: {
+          code: 403,
+          message: 'Only question author can edit'
+        }
+      });
+    }
+
+    // Check if edit time window has passed (5 minutes)
+    const minutesSinceCreation = (Date.now() - question.createdAt) / (1000 * 60);
+    if (minutesSinceCreation > 5 && req.user.role !== 'Admin') {
+      return res.status(403).json({
+        error: {
+          code: 403,
+          message: 'Edit time limit exceeded (5 minutes)'
+        }
+      });
+    }
+
+    // Update fields
+    if (title) question.title = title.trim();
+    if (content) question.content = content.trim();
+    if (tags) question.tags = tags;
+    if (images !== undefined) question.images = images; // Add images field support
+    question.editedAt = Date.now();
+
+    await question.save();
+
+    res.json({
+      success: true,
+      data: {
+        questionId: question._id,
+        title: question.title,
+        content: question.content,
+        tags: question.tags,
+        images: question.images, // Include images in response
+        editedAt: question.editedAt
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete question (only author or admin)
+exports.deleteQuestion = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const question = await Question.findById(id);
+    if (!question) {
+      return res.status(404).json({
+        error: {
+          code: 404,
+          message: 'Question not found'
+        }
+      });
+    }
+
+    // Check if user is the author or admin
+    const isAuthor = question.authorId.toString() === req.user.userId;
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isAuthor && !isAdmin) {
+      return res.status(403).json({
+        error: {
+          code: 403,
+          message: 'Only question author or admin can delete'
+        }
+      });
+    }
+
+    // Delete related data
+    await Answer.deleteMany({ questionId: id });
+    await QuestionView.deleteMany({ questionId: id });
+    await Question.findByIdAndDelete(id);
+
+    res.json({
+      success: true,
+      data: {
+        message: 'Question deleted successfully'
       }
     });
   } catch (error) {

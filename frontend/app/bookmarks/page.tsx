@@ -84,10 +84,10 @@ export default function BookmarksPage() {
               if (!question) return null;
               
               return (
-                <button
+                <div
                   key={bookmark._id}
+                  className="w-full card hover:border-[#0ea5e9] transition-all cursor-pointer"
                   onClick={() => router.push(`/questions/${question._id}`)}
-                  className="w-full card hover:border-[#0ea5e9] transition-all text-left"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
@@ -132,7 +132,7 @@ export default function BookmarksPage() {
                       </svg>
                     </button>
                   </div>
-                </button>
+                </div>
               );
             })
           )}

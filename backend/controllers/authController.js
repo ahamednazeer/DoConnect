@@ -169,6 +169,7 @@ exports.getMe = async (req, res, next) => {
         username: user.username,
         email: user.email,
         role: user.role,
+        avatar: user.avatar,
         isActive: user.isActive,
         createdAt: user.createdAt
       }

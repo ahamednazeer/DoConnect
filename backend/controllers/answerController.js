@@ -293,3 +293,105 @@ exports.addComment = async (req, res, next) => {
     next(error);
   }
 };
+
+// Edit answer (only author can edit within 5 minutes)
+exports.editAnswer = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { content } = req.body;
+
+    const answer = await Answer.findById(id);
+    if (!answer) {
+      return res.status(404).json({
+        error: {
+          code: 404,
+          message: 'Answer not found'
+        }
+      });
+    }
+
+    // Check if user is the author
+    if (answer.authorId.toString() !== req.user.userId) {
+      return res.status(403).json({
+        error: {
+          code: 403,
+          message: 'Only answer author can edit'
+        }
+      });
+    }
+
+    // Check if edit time window has passed (5 minutes)
+    const minutesSinceCreation = (Date.now() - answer.createdAt) / (1000 * 60);
+    if (minutesSinceCreation > 5 && req.user.role !== 'admin') {
+      return res.status(403).json({
+        error: {
+          code: 403,
+          message: 'Edit time limit exceeded (5 minutes)'
+        }
+      });
+    }
+
+    // Update content
+    if (content) answer.content = content.trim();
+    answer.editedAt = Date.now();
+
+    await answer.save();
+
+    res.json({
+      success: true,
+      data: {
+        answerId: answer._id,
+        content: answer.content,
+        editedAt: answer.editedAt
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete answer (only author or admin)
+exports.deleteAnswer = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+
+    const answer = await Answer.findById(id);
+    if (!answer) {
+      return res.status(404).json({
+        error: {
+          code: 404,
+          message: 'Answer not found'
+        }
+      });
+    }
+
+    // Check if user is the author or admin
+    const isAuthor = answer.authorId.toString() === req.user.userId;
+    const isAdmin = req.user.role === 'admin';
+
+    if (!isAuthor && !isAdmin) {
+      return res.status(403).json({
+        error: {
+          code: 403,
+          message: 'Only answer author or admin can delete'
+        }
+      });
+    }
+
+    // Delete related data
+    const Comment = require('../models/Comment');
+    const Like = require('../models/Like');
+    await Comment.deleteMany({ answerId: id });
+    await Like.deleteMany({ answerId: id });
+    await Answer.findByIdAndDelete(id);
+
+    res.json({
+      success: true,
+      data: {
+        message: 'Answer deleted successfully'
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};

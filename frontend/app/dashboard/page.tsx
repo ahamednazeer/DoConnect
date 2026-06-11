@@ -10,6 +10,7 @@ interface Question {
   content: string;
   author: { username: string };
   tags?: string[];
+  images?: string[];
   answerCount: number;
   isResolved: boolean;
   approvalStatus?: string;
@@ -43,9 +44,10 @@ export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [myQuestions, setMyQuestions] = useState<Question[]>([]);
+  const [allQuestions, setAllQuestions] = useState<Question[]>([]);
   const [recentActivity, setRecentActivity] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'my' | 'recent'>('my');
+  const [activeTab, setActiveTab] = useState<'feed' | 'my' | 'recent'>('feed');
 
   useEffect(() => {
     fetchDashboardData();
@@ -57,6 +59,12 @@ export default function DashboardPage() {
       const userResponse: any = await api.getCurrentUser();
       if (userResponse.success) {
         setUser(userResponse.data.user);
+      }
+
+      // Fetch all approved questions for feed
+      const allQuestionsResponse: any = await api.getQuestions({ limit: 20 });
+      if (allQuestionsResponse.success) {
+        setAllQuestions(allQuestionsResponse.data.questions);
       }
 
       // Fetch user's own questions (including pending)
@@ -130,6 +138,16 @@ export default function DashboardPage() {
         {/* Tabs */}
         <div className="flex gap-2 border-b border-[#1e3a52]">
           <button
+            onClick={() => setActiveTab('feed')}
+            className={`px-4 py-2 font-medium text-sm transition-colors ${
+              activeTab === 'feed'
+                ? 'text-[#0ea5e9] border-b-2 border-[#0ea5e9]'
+                : 'text-[#7aa3c8] hover:text-[#e8f4fd]'
+            }`}
+          >
+            All Questions ({allQuestions.length})
+          </button>
+          <button
             onClick={() => setActiveTab('my')}
             className={`px-4 py-2 font-medium text-sm transition-colors ${
               activeTab === 'my'
@@ -156,6 +174,93 @@ export default function DashboardPage() {
           <div className="text-center py-12">
             <div className="animate-pulse text-[#7aa3c8]">Loading...</div>
           </div>
+        ) : activeTab === 'feed' ? (
+          allQuestions.length === 0 ? (
+            <div className="card text-center py-12">
+              <svg className="w-16 h-16 mx-auto text-[#3d6080] mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <p className="text-[#7aa3c8] mb-4">No questions yet. Be the first to ask!</p>
+              <button onClick={() => router.push('/questions/new')} className="btn-primary">
+                Ask a Question
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {allQuestions.map((question) => (
+                <div
+                  key={question.questionId}
+                  className="card card-hover cursor-pointer"
+                  onClick={() => router.push(`/questions/${question.questionId}`)}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2 flex-wrap">
+                        <h3 className="font-chivo font-bold text-lg text-[#e8f4fd]">
+                          {question.title}
+                        </h3>
+                        {question.isResolved && (
+                          <span className="badge-resolved text-[10px]">RESOLVED</span>
+                        )}
+                      </div>
+                      <p className="text-[#7aa3c8] text-sm mb-3 line-clamp-2">
+                        {question.content}
+                      </p>
+                      
+                      {/* Images Preview */}
+                      {question.images && question.images.length > 0 && (
+                        <div className="flex gap-2 mb-3 overflow-x-auto">
+                          {question.images.slice(0, 3).map((img: string, idx: number) => (
+                            <img
+                              key={idx}
+                              src={img}
+                              alt={`Preview ${idx + 1}`}
+                              className="w-20 h-20 object-cover rounded border-2 border-gray-700"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(img, '_blank');
+                              }}
+                            />
+                          ))}
+                          {question.images.length > 3 && (
+                            <div className="w-20 h-20 flex items-center justify-center bg-gray-800 border-2 border-gray-700 rounded text-xs text-gray-400">
+                              +{question.images.length - 3} more
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-4 text-xs text-[#3d6080]">
+                        <span>by <span className="text-[#0ea5e9]">{question.author.username}</span></span>
+                        <span>•</span>
+                        <span>{question.answerCount} answers</span>
+                        {question.views !== undefined && (
+                          <>
+                            <span>•</span>
+                            <span>{question.views} views</span>
+                          </>
+                        )}
+                        <span>•</span>
+                        <span>{timeAgo(question.createdAt)}</span>
+                      </div>
+                      {question.tags && question.tags.length > 0 && (
+                        <div className="flex gap-2 mt-3">
+                          {question.tags.map((tag, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-1 bg-[rgba(14,165,233,0.1)] border border-[rgba(14,165,233,0.2)] rounded-sm text-[#0ea5e9] text-xs"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         ) : activeTab === 'my' ? (
           myQuestions.length === 0 ? (
             <div className="card text-center py-12">
@@ -163,6 +268,36 @@ export default function DashboardPage() {
                 <path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <p className="text-[#7aa3c8] mb-4">You haven't asked any questions yet</p>
+              
+              {/* Admin-specific message */}
+              {user?.role === 'Admin' && (
+                <div className="mb-4 p-4 bg-[rgba(14,165,233,0.05)] border border-[rgba(14,165,233,0.2)] rounded-lg max-w-md mx-auto">
+                  <p className="text-[#7aa3c8] text-sm mb-3">
+                    As an admin, you can:
+                  </p>
+                  <div className="space-y-2 text-left">
+                    <button
+                      onClick={() => router.push('/admin')}
+                      className="w-full text-left px-4 py-2 bg-[rgba(14,165,233,0.1)] hover:bg-[rgba(14,165,233,0.15)] text-[#0ea5e9] rounded-lg transition-colors flex items-center gap-2"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Review pending questions & answers
+                    </button>
+                    <button
+                      onClick={() => router.push('/questions')}
+                      className="w-full text-left px-4 py-2 bg-[rgba(14,165,233,0.1)] hover:bg-[rgba(14,165,233,0.15)] text-[#0ea5e9] rounded-lg transition-colors flex items-center gap-2"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                      </svg>
+                      Browse all approved questions
+                    </button>
+                  </div>
+                </div>
+              )}
+              
               <button onClick={() => router.push('/questions/new')} className="btn-primary">
                 Ask Your First Question
               </button>
@@ -193,6 +328,30 @@ export default function DashboardPage() {
                       <p className="text-[#7aa3c8] text-sm mb-3 line-clamp-2">
                         {question.content}
                       </p>
+                      
+                      {/* Images Preview */}
+                      {question.images && question.images.length > 0 && (
+                        <div className="flex gap-2 mb-3 overflow-x-auto">
+                          {question.images.slice(0, 3).map((img: string, idx: number) => (
+                            <img
+                              key={idx}
+                              src={img}
+                              alt={`Preview ${idx + 1}`}
+                              className="w-20 h-20 object-cover rounded border-2 border-gray-700"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(img, '_blank');
+                              }}
+                            />
+                          ))}
+                          {question.images.length > 3 && (
+                            <div className="w-20 h-20 flex items-center justify-center bg-gray-800 border-2 border-gray-700 rounded text-xs text-gray-400">
+                              +{question.images.length - 3} more
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      
                       <div className="flex items-center gap-4 text-xs text-[#3d6080]">
                         <span>{question.answerCount} answers</span>
                         {question.views !== undefined && (

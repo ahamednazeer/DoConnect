@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import DoConnectLayout from '@/components/DoConnectLayout';
 import ReputationBadge from '@/components/ReputationBadge';
-import FollowButton from '@/components/FollowButton';
 import api from '@/lib/api';
+import toast from 'react-hot-toast';
+import { getAssetUrl } from '@/lib/utils';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -17,6 +18,8 @@ export default function ProfilePage() {
     bio: '',
     avatar: '',
   });
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
@@ -28,11 +31,14 @@ export default function ProfilePage() {
   const fetchProfile = async () => {
     try {
       const response: any = await api.getUserProfile();
-      setProfile(response);
-      setFormData({
-        bio: response.user?.bio || '',
-        avatar: response.user?.avatar || '',
-      });
+      console.log('Profile response:', response); // Debug log
+      if (response.success) {
+        setProfile(response.data);
+        setFormData({
+          bio: response.data?.user?.bio || '',
+          avatar: response.data?.user?.avatar || '',
+        });
+      }
     } catch (error) {
       console.error('Failed to fetch profile:', error);
     } finally {
@@ -43,7 +49,10 @@ export default function ProfilePage() {
   const fetchActivity = async () => {
     try {
       const response: any = await api.getUserActivity({ limit: 20 });
-      setActivity(response.activities || []);
+      console.log('Activity response:', response); // Debug log
+      if (response.success) {
+        setActivity(response.data?.activities || []);
+      }
     } catch (error) {
       console.error('Failed to fetch activity:', error);
     }
@@ -71,6 +80,41 @@ export default function ProfilePage() {
       setSuccess('Verification email sent! Please check your inbox.');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Failed to send verification email');
+    }
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please upload an image file');
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB');
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const response: any = await api.uploadAvatar(file);
+      if (response.success) {
+        setFormData({ ...formData, avatar: response.data.url });
+        setProfile({
+          ...profile,
+          user: { ...profile.user, avatar: response.data.url }
+        });
+        toast.success('Avatar uploaded successfully');
+      }
+    } catch (err: any) {
+      console.error('Avatar upload error:', err);
+      toast.error(err.response?.data?.message || 'Failed to upload avatar');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -107,8 +151,43 @@ export default function ProfilePage() {
         <div className="card">
           <div className="flex flex-col md:flex-row items-start gap-6">
             {/* Avatar */}
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#0ea5e9] to-[#00d97e] flex items-center justify-center text-white font-bold text-3xl flex-shrink-0">
-              {user?.username?.charAt(0).toUpperCase() || 'U'}
+            <div className="relative group">
+              {user?.avatar ? (
+                <img 
+                  src={getAssetUrl(user.avatar) || ''} 
+                  alt={user.username}
+                  className="w-24 h-24 rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-[#0ea5e9] to-[#00d97e] flex items-center justify-center text-white font-bold text-3xl flex-shrink-0">
+                  {user?.username?.charAt(0).toUpperCase() || 'U'}
+                </div>
+              )}
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading}
+                className="absolute inset-0 w-24 h-24 rounded-full bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                title="Change avatar"
+              >
+                {uploading ? (
+                  <svg className="animate-spin h-6 w-6 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                  </svg>
+                ) : (
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                )}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
             </div>
 
             {/* User Info */}

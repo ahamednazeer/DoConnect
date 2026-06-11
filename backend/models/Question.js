@@ -42,9 +42,27 @@ const questionSchema = new mongoose.Schema({
     default: 0,
     min: 0,
   },
+  upvotes: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  downvotes: {
+    type: Number,
+    default: 0,
+    min: 0,
+  },
+  voteScore: {
+    type: Number,
+    default: 0,
+    index: true,
+  },
   tags: [{
     type: String,
     trim: true,
+  }],
+  images: [{
+    type: String, // URL to uploaded images
   }],
   createdAt: {
     type: Date,
@@ -54,6 +72,9 @@ const questionSchema = new mongoose.Schema({
   updatedAt: {
     type: Date,
     default: Date.now,
+  },
+  editedAt: {
+    type: Date,
   },
 });
 

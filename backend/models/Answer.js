@@ -32,6 +32,9 @@ const answerSchema = new mongoose.Schema({
     default: 0,
     min: 0,
   },
+  images: [{
+    type: String, // URL to uploaded images
+  }],
   createdAt: {
     type: Date,
     default: Date.now,
@@ -40,6 +43,9 @@ const answerSchema = new mongoose.Schema({
   updatedAt: {
     type: Date,
     default: Date.now,
+  },
+  editedAt: {
+    type: Date,
   },
 });
 

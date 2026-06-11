@@ -30,11 +30,16 @@ docker-compose -f docker-compose.prod.yml up -d
 
 ### User Features
 - Register, login, and logout
-- Ask questions on any topic
+- Ask questions with **Markdown editor** and syntax highlighting
+- **Upload images** in questions and profile avatars
+- **Vote on questions** (upvote/downvote system)
 - Search questions with full-text search
 - Answer questions (active discussions only)
 - Like and comment on answers
 - Real-time chat with other users
+- Toast notifications for all actions
+- Bookmark questions
+- Follow other users
 
 ### Admin Features
 - User management (CRUD operations)
@@ -43,14 +48,17 @@ docker-compose -f docker-compose.prod.yml up -d
 - Delete inappropriate content
 - Close/reopen discussion threads
 - Email notifications for new content
+- Statistics dashboard
 
 ## Tech Stack
 
 ### Frontend
-- Next.js 14+ with App Router
+- Next.js 16 with App Router
 - TypeScript
 - Tailwind CSS
 - Socket.io Client
+- React Markdown with syntax highlighting
+- React Hot Toast for notifications
 - Custom design system
 
 ### Backend
@@ -59,6 +67,7 @@ docker-compose -f docker-compose.prod.yml up -d
 - JWT Authentication
 - Socket.io for real-time chat
 - Bcrypt for password hashing
+- Multer for file uploads
 
 ## Prerequisites
 

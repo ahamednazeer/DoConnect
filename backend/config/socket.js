@@ -97,9 +97,22 @@ const configureSocket = (server) => {
     
     socket.on('message_read', async (data) => {
       try {
-        await ChatMessage.findByIdAndUpdate(data.messageId, { isRead: true });
+        const message = await ChatMessage.findByIdAndUpdate(
+          data.messageId, 
+          { isRead: true },
+          { new: true }
+        );
+        
+        if (message) {
+          // Notify sender that message was read
+          io.to(`user:${message.senderId}`).emit('message_read_receipt', {
+            messageId: data.messageId,
+            readBy: socket.userId,
+            readAt: new Date()
+          });
+        }
       } catch (error) {
-        // Silent fail
+        console.error('Failed to mark message as read:', error);
       }
     });
     

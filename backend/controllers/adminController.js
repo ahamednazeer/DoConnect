@@ -95,20 +95,23 @@ exports.updateUser = async (req, res, next) => {
 // Get approval queue
 exports.getApprovalQueue = async (req, res, next) => {
   try {
-    const { type = 'all' } = req.query;
+    const { type = 'all', status = 'pending' } = req.query;
 
     let questions = [];
     let answers = [];
 
+    // Build status filter - can be 'pending', 'rejected', or 'all'
+    const statusFilter = status === 'all' ? {} : { approvalStatus: status };
+
     if (type === 'all' || type === 'questions') {
-      questions = await Question.find({ approvalStatus: 'pending' })
+      questions = await Question.find(statusFilter)
         .sort({ createdAt: -1 })
         .populate('authorId', 'username')
         .lean();
     }
 
     if (type === 'all' || type === 'answers') {
-      answers = await Answer.find({ approvalStatus: 'pending' })
+      answers = await Answer.find(statusFilter)
         .sort({ createdAt: -1 })
         .populate('authorId', 'username')
         .populate('questionId', 'title')
@@ -122,6 +125,9 @@ exports.getApprovalQueue = async (req, res, next) => {
           questionId: q._id,
           title: q.title,
           content: q.content,
+          tags: q.tags,
+          images: q.images,
+          approvalStatus: q.approvalStatus,
           author: { userId: q.authorId._id, username: q.authorId.username },
           createdAt: q.createdAt
         })),
@@ -130,6 +136,7 @@ exports.getApprovalQueue = async (req, res, next) => {
           questionId: a.questionId._id,
           questionTitle: a.questionId.title,
           content: a.content,
+          approvalStatus: a.approvalStatus,
           author: { userId: a.authorId._id, username: a.authorId.username },
           createdAt: a.createdAt
         }))

@@ -174,6 +174,29 @@ const notifyNewChatMessage = async (recipientId, senderId, senderUsername, messa
   }
 };
 
+// Notify when question receives upvote (milestone notifications)
+const notifyQuestionVote = async (questionId, questionAuthorId, voterId, voterUsername, voteValue, totalVotes) => {
+  if (questionAuthorId.toString() === voterId.toString()) {
+    return; // Don't notify if voting on own question
+  }
+
+  // Only notify on upvotes and at certain milestones
+  if (voteValue !== 1) return;
+
+  const milestones = [5, 10, 25, 50, 100, 250, 500];
+  if (!milestones.includes(totalVotes)) return;
+
+  await createNotification({
+    userId: questionAuthorId,
+    type: 'vote',
+    title: 'Question Milestone!',
+    message: `Your question reached ${totalVotes} upvotes! 🎉`,
+    link: `/questions/${questionId}`,
+    relatedUserId: voterId,
+    relatedQuestionId: questionId
+  });
+};
+
 module.exports = {
   createNotification,
   notifyQuestionAnswer,
@@ -182,5 +205,6 @@ module.exports = {
   notifyContentApproval,
   notifyAcceptedAnswer,
   notifyNewFollower,
-  notifyNewChatMessage
+  notifyNewChatMessage,
+  notifyQuestionVote
 };
